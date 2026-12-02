@@ -2,7 +2,9 @@ package pl.wypozyczalnia.domena.model;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import pl.wypozyczalnia.domena.wyjatki.NiedozwolonaZmianaStanuException;
 import pl.wypozyczalnia.domena.wyjatki.NieprawidloweDaneException;
+import pl.wypozyczalnia.domena.wyjatki.NiewystarczajacaKaucjaException;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -51,6 +53,69 @@ class WypozyczenieTest {
         assertThatThrownBy(() -> zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY), PozycjaWypozyczenia.z(NARTY))))
                 .isInstanceOf(NieprawidloweDaneException.class)
                 .hasMessageContaining("NAR-01");
+    }
+
+    @Test
+    @DisplayName("Wydanie sprzętu po pobraniu pełnej kaucji aktywuje wypożyczenie")
+    void wydanieAktywujeWypozyczenie() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+
+        wypozyczenie.wydaj(Kwota.zl(300), OKRES.od());
+
+        assertThat(wypozyczenie.status()).isEqualTo(StatusWypozyczenia.AKTYWNE);
+        assertThat(wypozyczenie.pobranaKaucja()).contains(Kwota.zl(300));
+    }
+
+    @Test
+    @DisplayName("Wydanie bez pełnej kaucji jest zablokowane")
+    void blokujeWydanieBezPelnejKaucji() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+
+        assertThatThrownBy(() -> wypozyczenie.wydaj(Kwota.zl("299.99"), OKRES.od()))
+                .isInstanceOf(NiewystarczajacaKaucjaException.class);
+        assertThat(wypozyczenie.status()).isEqualTo(StatusWypozyczenia.ZAREZERWOWANE);
+    }
+
+    @Test
+    @DisplayName("Wydanie przed początkiem okresu jest zablokowane")
+    void blokujeWydaniePrzedOkresem() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+
+        assertThatThrownBy(() -> wypozyczenie.wydaj(Kwota.zl(300), OKRES.od().minusDays(1)))
+                .isInstanceOf(NiedozwolonaZmianaStanuException.class);
+    }
+
+    @Test
+    @DisplayName("Ponowne wydanie aktywnego wypożyczenia jest zablokowane")
+    void blokujePonowneWydanie() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+        wypozyczenie.wydaj(Kwota.zl(300), OKRES.od());
+
+        assertThatThrownBy(() -> wypozyczenie.wydaj(Kwota.zl(300), OKRES.od()))
+                .isInstanceOf(NiedozwolonaZmianaStanuException.class);
+    }
+
+    @Test
+    @DisplayName("Zwrot aktywnego wypożyczenia kończy je")
+    void zwrotKonczyWypozyczenie() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+        wypozyczenie.wydaj(Kwota.zl(300), OKRES.od());
+
+        wypozyczenie.zwroc(OKRES.doDnia());
+
+        assertThat(wypozyczenie.status()).isEqualTo(StatusWypozyczenia.ZWROCONE);
+        assertThat(wypozyczenie.dataZwrotu()).contains(OKRES.doDnia());
+    }
+
+    @Test
+    @DisplayName("Zwrot niewydanego sprzętu jest zablokowany")
+    void blokujeZwrotNiewydanego() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+
+        assertThatThrownBy(() -> wypozyczenie.zwroc(OKRES.doDnia()))
+                .isInstanceOf(NiedozwolonaZmianaStanuException.class)
+                .hasMessageContaining("ZAREZERWOWANE");
+        assertThat(wypozyczenie.dataZwrotu()).isEmpty();
     }
 
     @Test

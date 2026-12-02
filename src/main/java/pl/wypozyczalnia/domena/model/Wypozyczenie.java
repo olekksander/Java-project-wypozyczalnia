@@ -1,10 +1,14 @@
 package pl.wypozyczalnia.domena.model;
 
+import pl.wypozyczalnia.domena.wyjatki.NiedozwolonaZmianaStanuException;
 import pl.wypozyczalnia.domena.wyjatki.NieprawidloweDaneException;
+import pl.wypozyczalnia.domena.wyjatki.NiewystarczajacaKaucjaException;
 
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -17,6 +21,8 @@ public final class Wypozyczenie extends Encja<WypozyczenieId> {
     private final Okres okres;
     private final List<PozycjaWypozyczenia> pozycje;
     private StatusWypozyczenia status;
+    private Kwota pobranaKaucja;
+    private LocalDate dataZwrotu;
 
     private Wypozyczenie(WypozyczenieId id, KlientId klientId, Okres okres, List<PozycjaWypozyczenia> pozycje) {
         super(id);
@@ -43,6 +49,51 @@ public final class Wypozyczenie extends Encja<WypozyczenieId> {
             }
         }
         return new Wypozyczenie(id, klientId, okres, pozycje);
+    }
+
+    /**
+     * Wydaje sprzęt klientowi (reguła R7): tylko z rezerwacji, nie wcześniej
+     * niż w pierwszym dniu okresu i po pobraniu pełnej kaucji.
+     */
+    public void wydaj(Kwota pobranaKaucja, LocalDate dataWydania) {
+        wymagajStatusu(StatusWypozyczenia.ZAREZERWOWANE, "wydać sprzęt");
+        Objects.requireNonNull(pobranaKaucja, "Pobrana kaucja nie może być pusta");
+        if (dataWydania.isBefore(okres.od())) {
+            throw new NiedozwolonaZmianaStanuException(
+                    "Sprzęt można wydać najwcześniej " + okres.od() + ", a podano " + dataWydania);
+        }
+        Kwota wymagana = wymaganaKaucja();
+        if (wymagana.jestWiekszaNiz(pobranaKaucja)) {
+            throw new NiewystarczajacaKaucjaException(
+                    "Wymagana kaucja to " + wymagana + ", pobrano " + pobranaKaucja);
+        }
+        this.pobranaKaucja = pobranaKaucja;
+        this.status = StatusWypozyczenia.AKTYWNE;
+    }
+
+    /**
+     * Przyjmuje zwrot sprzętu (reguła R9): możliwy tylko dla aktywnego wypożyczenia.
+     */
+    public void zwroc(LocalDate dataZwrotu) {
+        wymagajStatusu(StatusWypozyczenia.AKTYWNE, "przyjąć zwrotu");
+        Objects.requireNonNull(dataZwrotu, "Data zwrotu nie może być pusta");
+        this.dataZwrotu = dataZwrotu;
+        this.status = StatusWypozyczenia.ZWROCONE;
+    }
+
+    private void wymagajStatusu(StatusWypozyczenia wymagany, String operacja) {
+        if (status != wymagany) {
+            throw new NiedozwolonaZmianaStanuException(
+                    "Nie można " + operacja + " - wypożyczenie " + id() + " ma status " + status);
+        }
+    }
+
+    public Optional<Kwota> pobranaKaucja() {
+        return Optional.ofNullable(pobranaKaucja);
+    }
+
+    public Optional<LocalDate> dataZwrotu() {
+        return Optional.ofNullable(dataZwrotu);
     }
 
     public KlientId klientId() {
