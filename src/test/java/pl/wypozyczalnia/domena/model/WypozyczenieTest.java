@@ -119,6 +119,35 @@ class WypozyczenieTest {
     }
 
     @Test
+    @DisplayName("Rezerwacja zajmuje swój sprzęt w nakładającym się okresie")
+    void zajmujeSprzetWNakladajacymSieOkresie() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+        Okres nakladajacy = new Okres(LocalDate.of(2026, 12, 11), LocalDate.of(2026, 12, 13));
+
+        assertThat(wypozyczenie.zajmuje(NARTY.id(), nakladajacy)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Rezerwacja nie zajmuje innego sprzętu ani rozłącznego okresu")
+    void niezajmujeInnegoSprzetuAniOkresu() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+        Okres pozniejszy = new Okres(LocalDate.of(2026, 12, 13), LocalDate.of(2026, 12, 14));
+
+        assertThat(wypozyczenie.zajmuje(KASK.id(), OKRES)).isFalse();
+        assertThat(wypozyczenie.zajmuje(NARTY.id(), pozniejszy)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Zwrócone wypożyczenie zwalnia sprzęt")
+    void zwroconeNieZajmujeSprzetu() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+        wypozyczenie.wydaj(Kwota.zl(300), OKRES.od());
+        wypozyczenie.zwroc(OKRES.od());
+
+        assertThat(wypozyczenie.zajmuje(NARTY.id(), OKRES)).isFalse();
+    }
+
+    @Test
     @DisplayName("Zmiana listy przekazanej z zewnątrz nie wpływa na agregat")
     void kopiaObronnaPozycji() {
         List<PozycjaWypozyczenia> pozycje = new ArrayList<>(List.of(PozycjaWypozyczenia.z(NARTY)));

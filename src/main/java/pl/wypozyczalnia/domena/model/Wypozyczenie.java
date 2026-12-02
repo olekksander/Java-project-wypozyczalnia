@@ -81,6 +81,16 @@ public final class Wypozyczenie extends Encja<WypozyczenieId> {
         this.status = StatusWypozyczenia.ZWROCONE;
     }
 
+    /**
+     * Czy to wypożyczenie blokuje dany egzemplarz w podanym okresie.
+     * Zakończone wypożyczenia niczego nie blokują.
+     */
+    public boolean zajmuje(SprzetId sprzetId, Okres innyOkres) {
+        return status != StatusWypozyczenia.ZWROCONE
+                && okres.nakladaSieNa(innyOkres)
+                && pozycje.stream().anyMatch(p -> p.sprzetId().equals(sprzetId));
+    }
+
     private void wymagajStatusu(StatusWypozyczenia wymagany, String operacja) {
         if (status != wymagany) {
             throw new NiedozwolonaZmianaStanuException(
