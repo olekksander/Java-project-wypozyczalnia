@@ -5,6 +5,7 @@ import pl.wypozyczalnia.domena.wyjatki.NieprawidlowyOkresException;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * Okres wypożyczenia liczony w pełnych dniach, obie daty włącznie.
@@ -30,6 +31,13 @@ public record Okres(LocalDate od, LocalDate doDnia) {
 
     public int liczbaDni() {
         return (int) ChronoUnit.DAYS.between(od, doDnia) + 1;
+    }
+
+    /**
+     * Kolejne dni okresu, od pierwszego do ostatniego włącznie.
+     */
+    public Stream<LocalDate> dni() {
+        return od.datesUntil(doDnia.plusDays(1));
     }
 
     public boolean nakladaSieNa(Okres inny) {
