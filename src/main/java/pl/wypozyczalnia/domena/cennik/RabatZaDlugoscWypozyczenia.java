@@ -5,8 +5,11 @@ package pl.wypozyczalnia.domena.cennik;
  */
 public class RabatZaDlugoscWypozyczenia implements Rabat {
 
+    static final int MINIMALNA_LICZBA_DNI = 7;
+    static final int PROCENT = 10;
+
     @Override
     public int procent(ParametryWyceny parametry) {
-        return 0;
+        return parametry.okres().liczbaDni() >= MINIMALNA_LICZBA_DNI ? PROCENT : 0;
     }
 }

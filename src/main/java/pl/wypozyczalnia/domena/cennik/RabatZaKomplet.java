@@ -5,8 +5,11 @@ package pl.wypozyczalnia.domena.cennik;
  */
 public class RabatZaKomplet implements Rabat {
 
+    static final int MINIMALNA_LICZBA_EGZEMPLARZY = 3;
+    static final int PROCENT = 10;
+
     @Override
     public int procent(ParametryWyceny parametry) {
-        return 0;
+        return parametry.pozycje().size() >= MINIMALNA_LICZBA_EGZEMPLARZY ? PROCENT : 0;
     }
 }

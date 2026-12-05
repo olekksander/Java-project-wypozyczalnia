@@ -5,8 +5,10 @@ package pl.wypozyczalnia.domena.cennik;
  */
 public class RabatStalegoKlienta implements Rabat {
 
+    static final int PROCENT = 5;
+
     @Override
     public int procent(ParametryWyceny parametry) {
-        return 0;
+        return parametry.klient().jestStaly() ? PROCENT : 0;
     }
 }

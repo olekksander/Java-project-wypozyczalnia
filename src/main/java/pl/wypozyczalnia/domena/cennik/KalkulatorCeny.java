@@ -1,5 +1,7 @@
 package pl.wypozyczalnia.domena.cennik;
 
+import pl.wypozyczalnia.domena.model.Kwota;
+
 import java.util.List;
 import java.util.Objects;
 
@@ -20,7 +22,12 @@ public class KalkulatorCeny {
     }
 
     public Wycena wycen(ParametryWyceny parametry) {
-        var cena = taryfa.cena(parametry.okres(), parametry.pozycje());
-        return new Wycena(cena, 0, cena);
+        Kwota cenaPodstawowa = taryfa.cena(parametry.okres(), parametry.pozycje());
+        int sumaRabatow = rabaty.stream()
+                .mapToInt(rabat -> rabat.procent(parametry))
+                .sum();
+        int rabatProcent = Math.min(sumaRabatow, MAKSYMALNY_RABAT_PROCENT);
+        Kwota doZaplaty = cenaPodstawowa.odejmij(cenaPodstawowa.procent(rabatProcent));
+        return new Wycena(cenaPodstawowa, rabatProcent, doZaplaty);
     }
 }
