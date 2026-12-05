@@ -88,6 +88,16 @@ class OkresTest {
     }
 
     @Test
+    @DisplayName("Opóźnienie liczy dni po ostatnim dniu okresu")
+    void liczyDniOpoznienia() {
+        Okres rezerwacja = okres(10, 12);
+
+        assertThat(rezerwacja.dniOpoznienia(grudnia(11))).isZero();
+        assertThat(rezerwacja.dniOpoznienia(grudnia(12))).isZero();
+        assertThat(rezerwacja.dniOpoznienia(grudnia(15))).isEqualTo(3);
+    }
+
+    @Test
     @DisplayName("Okresy o tych samych datach są równe")
     void rownosc() {
         assertThat(okres(10, 12)).isEqualTo(okres(10, 12));

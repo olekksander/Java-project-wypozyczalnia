@@ -40,6 +40,13 @@ public record Okres(LocalDate od, LocalDate doDnia) {
         return od.datesUntil(doDnia.plusDays(1));
     }
 
+    /**
+     * Liczba dni, o które podana data zwrotu przekracza koniec okresu (0, gdy zwrot w terminie).
+     */
+    public int dniOpoznienia(LocalDate dataZwrotu) {
+        return (int) Math.max(0, ChronoUnit.DAYS.between(doDnia, dataZwrotu));
+    }
+
     public boolean nakladaSieNa(Okres inny) {
         return !od.isAfter(inny.doDnia) && !inny.od.isAfter(doDnia);
     }

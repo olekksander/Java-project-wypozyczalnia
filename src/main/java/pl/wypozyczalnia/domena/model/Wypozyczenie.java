@@ -17,6 +17,8 @@ import java.util.Set;
  */
 public final class Wypozyczenie extends Encja<WypozyczenieId> {
 
+    public static final int PROCENT_OPLATY_ZA_SPOZNIENIE = 150;
+
     private final KlientId klientId;
     private final Okres okres;
     private final List<PozycjaWypozyczenia> pozycje;
@@ -79,6 +81,17 @@ public final class Wypozyczenie extends Encja<WypozyczenieId> {
         Objects.requireNonNull(dataZwrotu, "Data zwrotu nie może być pusta");
         this.dataZwrotu = dataZwrotu;
         this.status = StatusWypozyczenia.ZWROCONE;
+    }
+
+    /**
+     * R8: za każdy dzień spóźnienia naliczana jest opłata równa 150% stawki dziennej
+     * każdego wypożyczonego egzemplarza.
+     */
+    public Kwota oplataZaSpoznienie(LocalDate dataZwrotu) {
+        int dniOpoznienia = okres.dniOpoznienia(dataZwrotu);
+        return pozycje.stream()
+                .map(p -> p.stawkaDzienna().procent(PROCENT_OPLATY_ZA_SPOZNIENIE).pomnoz(dniOpoznienia))
+                .reduce(Kwota.ZERO, Kwota::dodaj);
     }
 
     /**

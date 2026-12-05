@@ -148,6 +148,24 @@ class WypozyczenieTest {
     }
 
     @Test
+    @DisplayName("Zwrot w terminie nie generuje opłaty za spóźnienie")
+    void zwrotWTerminieBezOplaty() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY)));
+
+        assertThat(wypozyczenie.oplataZaSpoznienie(OKRES.doDnia())).isEqualTo(Kwota.ZERO);
+        assertThat(wypozyczenie.oplataZaSpoznienie(OKRES.od())).isEqualTo(Kwota.ZERO);
+    }
+
+    @Test
+    @DisplayName("Każdy dzień spóźnienia kosztuje 150% stawki dziennej każdego egzemplarza")
+    void oplataZaKazdyDzienSpoznienia() {
+        Wypozyczenie wypozyczenie = zarezerwuj(List.of(PozycjaWypozyczenia.z(NARTY), PozycjaWypozyczenia.z(KASK)));
+
+        // 2 dni spóźnienia x (75 zł za narty + 15 zł za kask)
+        assertThat(wypozyczenie.oplataZaSpoznienie(OKRES.doDnia().plusDays(2))).isEqualTo(Kwota.zl(180));
+    }
+
+    @Test
     @DisplayName("Zmiana listy przekazanej z zewnątrz nie wpływa na agregat")
     void kopiaObronnaPozycji() {
         List<PozycjaWypozyczenia> pozycje = new ArrayList<>(List.of(PozycjaWypozyczenia.z(NARTY)));
