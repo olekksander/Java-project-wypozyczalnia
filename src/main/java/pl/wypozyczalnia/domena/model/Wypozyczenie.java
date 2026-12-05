@@ -75,12 +75,14 @@ public final class Wypozyczenie extends Encja<WypozyczenieId> {
 
     /**
      * Przyjmuje zwrot sprzętu (reguła R9): możliwy tylko dla aktywnego wypożyczenia.
+     * Zwraca rozliczenie kaucji z uwzględnieniem opłaty za spóźnienie (R8, R10).
      */
-    public void zwroc(LocalDate dataZwrotu) {
+    public RozliczenieKaucji zwroc(LocalDate dataZwrotu) {
         wymagajStatusu(StatusWypozyczenia.AKTYWNE, "przyjąć zwrotu");
         Objects.requireNonNull(dataZwrotu, "Data zwrotu nie może być pusta");
         this.dataZwrotu = dataZwrotu;
         this.status = StatusWypozyczenia.ZWROCONE;
+        return RozliczenieKaucji.rozlicz(pobranaKaucja, oplataZaSpoznienie(dataZwrotu));
     }
 
     /**
